@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://fairodds-deploy-5.vercel.app/sitemap.xml
