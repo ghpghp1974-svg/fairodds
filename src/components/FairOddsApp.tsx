@@ -39,6 +39,7 @@ import {
   clearBets as clearBetsStorage,
   generateBetId,
   computeReturn,
+  mergeBets,
   type BetRecord,
   type BetStatus,
 } from "@/lib/bet";
@@ -552,6 +553,21 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
               };
               setBets((prev) => [newBet, ...prev].slice(0, 200));
             }}
+            onUpdate={(id, changes) => {
+              setBets((prev) =>
+                prev.map((b) => {
+                  if (b.id !== id) return b;
+                  const updated = { ...b, ...changes };
+                  // Преизчисляваме returnedAmount при промяна на odds/stake/status
+                  updated.returnedAmount = computeReturn({
+                    odds: updated.odds,
+                    stake: updated.stake,
+                    status: updated.status,
+                  });
+                  return updated;
+                }),
+              );
+            }}
             onUpdateStatus={(id, status) => {
               setBets((prev) =>
                 prev.map((b) =>
@@ -565,6 +581,9 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
             onClearAll={() => {
               clearBetsStorage();
               setBets([]);
+            }}
+            onMergeImport={(imported) => {
+              setBets((prev) => mergeBets(prev, imported));
             }}
           />
         )}

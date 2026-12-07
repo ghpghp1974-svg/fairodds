@@ -2,8 +2,9 @@
  * bet.ts — проследяване на залози (bet tracker) с localStorage.
  *
  * Потребителят записва залози (дата, събитие, спорт, селекция, коефициент,
- * залог, статус) и може да маркира резултата (печалба/загуба/върнат).
- * Dashboard-ът пресмята ROI, yield, win rate и печалба/загуба.
+ * залог, статус, затварящ коефициент, букмейкър, лична вероятност) и може
+ * да маркира резултата (печалба/загуба/върнат) и да редактира записите.
+ * Dashboard-ът пресмята ROI, yield, win rate, CLV и среден EV.
  *
  * localStorage ключ: fairodds.bets.v1
  * Лимит: 200 записа.
@@ -42,6 +43,8 @@ export interface BetRecord {
   closingOdds?: number;
   /** Име на букмейкъра. */
   bookmaker?: string;
+  /** Лична вероятност в % (0-100). По желание. За EV изчисление. */
+  myProbability?: number;
 }
 
 export const BETS_STORAGE_KEY = "fairodds.bets.v1";
@@ -115,6 +118,19 @@ export function computeReturn(bet: Pick<BetRecord, "odds" | "stake" | "status">)
   }
 }
 
+/** Пресмята EV в % = (вероятност × коефициент − 1) × 100. Връща null ако няма myProbability. */
+export function computeEv(bet: Pick<BetRecord, "odds" | "myProbability">): number | null {
+  if (typeof bet.myProbability !== "number" || bet.myProbability <= 0 || bet.myProbability > 100) return null;
+  const p = bet.myProbability / 100;
+  return (p * bet.odds - 1) * 100;
+}
+
+/** Пресмята CLV в % = (oddsTaken / oddsClosing − 1) × 100. Връща null ако няма closingOdds. */
+export function computeClv(bet: Pick<BetRecord, "odds" | "closingOdds">): number | null {
+  if (typeof bet.closingOdds !== "number" || bet.closingOdds <= 1) return null;
+  return (bet.odds / bet.closingOdds - 1) * 100;
+}
+
 /** Статистика за набор от залози. */
 export interface BetStats {
   /** Брой залози (всички). */
@@ -139,16 +155,24 @@ export interface BetStats {
   roi: number;
   /** Win rate в % (won / settled * 100). */
   winRate: number;
-  /** Yield в % (profit / settled count — средна печалба на залог). */
-  yieldPerBet: number;
+  /** Yield в % (profit / totalStaked * 100 — същото като ROI, но традиционно се нарича yield). */
+  yieldPct: number;
+  /** Средна печалба на залог в €. */
+  meanProfit: number;
   /** Среден коефициент. */
   avgOdds: number;
+  /** Среден залог в €. */
+  avgStake: number;
   /** Среден CLV (Closing Line Value) в % — само за залози с closingOdds. */
   avgClv: number;
   /** % положителен CLV (залози с CLV > 0). */
   positiveClvRate: number;
   /** Брой залози с closingOdds (за CLV статистика). */
   clvCount: number;
+  /** Среден EV в % — само за залози с myProbability. */
+  avgEv: number;
+  /** Брой залози с myProbability (за EV статистика). */
+  evCount: number;
 }
 
 /** Пресмята статистика за даден списък от залози. */
@@ -167,9 +191,14 @@ export function computeStats(bets: BetRecord[]): BetStats {
   const profit = settledReturned - settledStaked;
   const roi = settledStaked > 0 ? (profit / settledStaked) * 100 : 0;
   const winRate = settled > 0 ? (won / settled) * 100 : 0;
-  const yieldPerBet = settled > 0 ? (profit / settled) : 0;
+  // Yield = profit / totalStaked × 100 (в %) — традиционна формула
+  const yieldPct = settledStaked > 0 ? (profit / settledStaked) * 100 : 0;
+  // Средна печалба на залог в €
+  const meanProfit = settled > 0 ? profit / settled : 0;
   const allOdds = bets.map((b) => b.odds);
   const avgOdds = allOdds.length > 0 ? allOdds.reduce((a, b) => a + b, 0) / allOdds.length : 0;
+  const allStakes = bets.map((b) => b.stake);
+  const avgStake = allStakes.length > 0 ? allStakes.reduce((a, b) => a + b, 0) / allStakes.length : 0;
 
   // CLV computation — only for bets with closingOdds
   // Формула: (oddsTaken / oddsClosing - 1) * 100
@@ -179,6 +208,13 @@ export function computeStats(bets: BetRecord[]): BetStats {
   const clvValues = clvBets.map((b) => (b.odds / b.closingOdds! - 1) * 100);
   const avgClv = clvValues.length > 0 ? clvValues.reduce((a, b) => a + b, 0) / clvValues.length : 0;
   const positiveClvRate = clvValues.length > 0 ? (clvValues.filter((v) => v > 0).length / clvValues.length) * 100 : 0;
+
+  // EV computation — only for bets with myProbability
+  // EV = (probability × odds − 1) × 100
+  const evBets = bets.filter((b) => typeof b.myProbability === "number" && b.myProbability! > 0 && b.myProbability! <= 100);
+  const evCount = evBets.length;
+  const evValues = evBets.map((b) => (b.myProbability! / 100 * b.odds - 1) * 100);
+  const avgEv = evValues.length > 0 ? evValues.reduce((a, b) => a + b, 0) / evValues.length : 0;
 
   return {
     total,
@@ -192,11 +228,15 @@ export function computeStats(bets: BetRecord[]): BetStats {
     profit,
     roi,
     winRate,
-    yieldPerBet,
+    yieldPct,
+    meanProfit,
     avgOdds,
+    avgStake,
     avgClv,
     positiveClvRate,
     clvCount,
+    avgEv,
+    evCount,
   };
 }
 
@@ -206,4 +246,49 @@ export function formatDate(isoDate: string): string {
   const parts = isoDate.split("-");
   if (parts.length !== 3) return isoDate;
   return `${parts[2]}.${parts[1]}.${parts[0]}`;
+}
+
+/**
+ * Валидира и обединяне импортирани залози по id без дубликати.
+ * Връща нов масив с уникални записи.
+ */
+export function mergeBets(existing: BetRecord[], imported: BetRecord[]): BetRecord[] {
+  const byId = new Map<string, BetRecord>();
+  // Добавяме първо съществуващите
+  for (const b of existing) {
+    byId.set(b.id, b);
+  }
+  // След това импортираните (презаписват ако същият id)
+  for (const b of imported) {
+    if (byId.has(b.id)) {
+      // Merge: импортираният презаписва полетата, но запазва createdAt ако не е зададено
+      const existing_ = byId.get(b.id)!;
+      byId.set(b.id, {
+        ...existing_,
+        ...b,
+        createdAt: b.createdAt || existing_.createdAt,
+        returnedAmount: computeReturn(b),
+      });
+    } else {
+      byId.set(b.id, {
+        ...b,
+        returnedAmount: computeReturn(b),
+      });
+    }
+  }
+  return Array.from(byId.values()).slice(0, MAX_BET_RECORDS);
+}
+
+/** Базова валидация на импортиран запис. */
+export function isValidBetRecord(raw: unknown): raw is BetRecord {
+  if (!raw || typeof raw !== "object") return false;
+  const rec = raw as Record<string, unknown>;
+  return (
+    typeof rec.id === "string" &&
+    typeof rec.date === "string" &&
+    typeof rec.odds === "number" &&
+    typeof rec.stake === "number" &&
+    typeof rec.status === "string" &&
+    ["pending", "won", "lost", "void"].includes(rec.status as string)
+  );
 }
