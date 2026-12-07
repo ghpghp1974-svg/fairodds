@@ -1,0 +1,27 @@
+{
+  "name": "FairOdds — Анализ на коефициенти",
+  "short_name": "FairOdds",
+  "description": "Премахнете маржа от спортните коефициенти, сравнете букмейкъри и изчислете потенциална стойност и Kelly залог.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#022c22",
+  "theme_color": "#047857",
+  "lang": "bg",
+  "categories": ["sports", "utilities", "finance"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%23047857'/%3E%3Cpath d='M58 125 L86 95 L106 115 L144 67' stroke='%2334d399' stroke-width='12' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='144' cy='67' r='10' fill='%2334d399'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='102' fill='%23047857'/%3E%3Cpath d='M154 333 L229 253 L283 307 L384 178' stroke='%2334d399' stroke-width='32' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='384' cy='178' r='27' fill='%2334d399'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
