@@ -178,7 +178,7 @@ export function OddsCalculator({ state, actions }: OddsCalculatorProps) {
       lines.push(`Бележка: ${state.notes}`);
     }
     lines.push("");
-    lines.push("— FairOdds (https://fairodds-deploy-5.vercel.app)");
+    lines.push("— FairOdds (https://fairodds-deploy-tal7.vercel.app)");
     const ok = await copyToClipboard(lines.join("\n"));
     if (ok) {
       setCopied(true);

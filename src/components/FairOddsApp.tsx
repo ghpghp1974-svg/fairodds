@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Calculator, TrendingUp, Info, Sparkles, Trophy, Share2, Check, Copy, RotateCcw, ShieldAlert, Sun, Moon, Languages, Layers, AlertTriangle, HelpCircle, History as HistoryIcon, Target } from "lucide-react";
+import { Calculator, TrendingUp, Info, Sparkles, Trophy, Share2, Check, Copy, RotateCcw, ShieldAlert, Sun, Moon, Languages, Layers, AlertTriangle, HelpCircle, History as HistoryIcon, Target, BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { BookCompare } from "@/components/BookCompare";
 import { Accumulator } from "@/components/Accumulator";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { BetTracker } from "@/components/BetTracker";
+import { PoissonModel } from "@/components/PoissonModel";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { buildShareUrl, readStateFromUrl, SHARE_PARAM, STORAGE_KEY } from "@/lib/persist";
 import {
@@ -44,7 +45,7 @@ import {
   type BetStatus,
 } from "@/lib/bet";
 
-type TabId = "calc" | "value" | "compare" | "acc" | "bets";
+type TabId = "calc" | "value" | "compare" | "acc" | "bets" | "poisson";
 
 export interface FairOddsAppProps {
   dataAttribution?: string | null;
@@ -74,6 +75,7 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
       { id: "compare", label: t("tab.compare"), icon: Trophy },
       { id: "acc", label: t("tab.accumulator"), icon: Layers },
       { id: "bets", label: t("bet.tab"), icon: Target },
+      { id: "poisson", label: t("poisson.tab"), icon: BarChart3 },
     ],
     [t],
   );
@@ -584,6 +586,20 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
             }}
             onMergeImport={(imported) => {
               setBets((prev) => mergeBets(prev, imported));
+            }}
+          />
+        )}
+        {activeTab === "poisson" && (
+          <PoissonModel
+            lang={state.lang as Lang}
+            onAddBet={(betData) => {
+              const newBet: BetRecord = {
+                ...betData,
+                id: generateBetId(),
+                createdAt: Date.now(),
+                returnedAmount: computeReturn(betData),
+              };
+              setBets((prev) => [newBet, ...prev].slice(0, 200));
             }}
           />
         )}
