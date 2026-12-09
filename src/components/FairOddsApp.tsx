@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Calculator, TrendingUp, Info, Sparkles, Trophy, Share2, Check, Copy, RotateCcw, ShieldAlert, Sun, Moon, Languages, Layers, AlertTriangle, HelpCircle, History as HistoryIcon, Target, BarChart3 } from "lucide-react";
+import { Calculator, TrendingUp, Info, Sparkles, Trophy, Share2, Check, Copy, RotateCcw, ShieldAlert, Sun, Moon, Languages, Layers, AlertTriangle, HelpCircle, History as HistoryIcon, Target, BarChart3, CalendarDays } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Accumulator } from "@/components/Accumulator";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { BetTracker } from "@/components/BetTracker";
 import { PoissonModel } from "@/components/PoissonModel";
+import { DailySheet } from "@/components/DailySheet";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { buildShareUrl, readStateFromUrl, SHARE_PARAM, STORAGE_KEY } from "@/lib/persist";
 import {
@@ -45,7 +46,7 @@ import {
   type BetStatus,
 } from "@/lib/bet";
 
-type TabId = "calc" | "value" | "compare" | "acc" | "bets" | "poisson";
+type TabId = "calc" | "value" | "compare" | "acc" | "bets" | "poisson" | "sheet";
 
 export interface FairOddsAppProps {
   dataAttribution?: string | null;
@@ -76,6 +77,7 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
       { id: "acc", label: t("tab.accumulator"), icon: Layers },
       { id: "bets", label: t("bet.tab"), icon: Target },
       { id: "poisson", label: t("poisson.tab"), icon: BarChart3 },
+      { id: "sheet", label: "Дневен лист", icon: CalendarDays },
     ],
     [t],
   );
@@ -589,6 +591,7 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
             }}
           />
         )}
+        {activeTab === "sheet" && <DailySheet />}
         {activeTab === "poisson" && (
           <PoissonModel
             lang={state.lang as Lang}
