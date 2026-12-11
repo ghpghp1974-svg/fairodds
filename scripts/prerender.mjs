@@ -26,7 +26,9 @@ const wait = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, 
 try {
   await wait(1500);
   const browser = await puppeteer.launch({
-  executablePath: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  ...(process.env.PUPPETEER_EXECUTABLE_PATH
+    ? { executablePath: process.env.PUPPETEER_EXECUTABLE_PATH }
+    : {}),
   headless: true,
   args: ["--no-sandbox", "--disable-setuid-sandbox"],
 });
