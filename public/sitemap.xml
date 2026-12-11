@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://fairodds-deploy-tal7.vercel.app/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://fairodds.vercel.app/</loc></url>
+  <url><loc>https://fairodds.vercel.app/kalkulator/stoynost</loc></url>
+  <url><loc>https://fairodds.vercel.app/sravnenie</loc></url>
+  <url><loc>https://fairodds.vercel.app/kalkulator/kombiniran-zalog</loc></url>
+  <url><loc>https://fairodds.vercel.app/prosledyavane</loc></url>
+  <url><loc>https://fairodds.vercel.app/model</loc></url>
+  <url><loc>https://fairodds.vercel.app/dnevnik</loc></url>
+  <url><loc>https://fairodds.vercel.app/kontakt</loc></url>
+  <url><loc>https://fairodds.vercel.app/poveritelnost</loc></url>
 </urlset>

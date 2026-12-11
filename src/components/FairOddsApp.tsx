@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NavLink } from "react-router-dom";
 import { Calculator, TrendingUp, Info, Sparkles, Trophy, Share2, Check, Copy, RotateCcw, ShieldAlert, Sun, Moon, Languages, Layers, AlertTriangle, HelpCircle, History as HistoryIcon, Target, BarChart3, CalendarDays } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { OddsCalculator } from "@/components/OddsCalculator";
-import { ValueFinder } from "@/components/ValueFinder";
-import { BookCompare } from "@/components/BookCompare";
-import { Accumulator } from "@/components/Accumulator";
-import { HistoryPanel } from "@/components/HistoryPanel";
-import { BetTracker } from "@/components/BetTracker";
-import { PoissonModel } from "@/components/PoissonModel";
-import { DailySheet } from "@/components/DailySheet";
+const OddsCalculator = lazy(() => import("@/components/OddsCalculator").then((module) => ({ default: module.OddsCalculator })));
+const ValueFinder = lazy(() => import("@/components/ValueFinder").then((module) => ({ default: module.ValueFinder })));
+const BookCompare = lazy(() => import("@/components/BookCompare").then((module) => ({ default: module.BookCompare })));
+const Accumulator = lazy(() => import("@/components/Accumulator").then((module) => ({ default: module.Accumulator })));
+const HistoryPanel = lazy(() => import("@/components/HistoryPanel").then((module) => ({ default: module.HistoryPanel })));
+const BetTracker = lazy(() => import("@/components/BetTracker").then((module) => ({ default: module.BetTracker })));
+const PoissonModel = lazy(() => import("@/components/PoissonModel").then((module) => ({ default: module.PoissonModel })));
+const DailySheet = lazy(() => import("@/components/DailySheet").then((module) => ({ default: module.DailySheet })));
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { buildShareUrl, readStateFromUrl, SHARE_PARAM, STORAGE_KEY } from "@/lib/persist";
 import {
@@ -46,14 +47,16 @@ import {
   type BetStatus,
 } from "@/lib/bet";
 
-type TabId = "calc" | "value" | "compare" | "acc" | "bets" | "poisson" | "sheet";
+export type ToolTabId = "calc" | "value" | "compare" | "acc" | "bets" | "poisson" | "sheet";
 
 export interface FairOddsAppProps {
   dataAttribution?: string | null;
+  initialTab?: ToolTabId;
+  pageHeading?: string;
 }
 
-export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
-  const [activeTab, setActiveTab] = useState<TabId>("calc");
+export function FairOddsApp({ dataAttribution = null, initialTab = "calc", pageHeading = "Калкулатор за марж" }: FairOddsAppProps) {
+  const activeTab = initialTab;
   const [state, setState] = usePersistentState<AppState>(
     STORAGE_KEY,
     cloneDefaultState(),
@@ -69,15 +72,15 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
   const t = useMemo(() => makeT(state.lang), [state.lang]);
 
   // Табовете зависят от езика — мемоизирам
-  const TABS: { id: TabId; label: string; icon: typeof Calculator }[] = useMemo(
+  const TABS: { id: ToolTabId; path: string; label: string; icon: typeof Calculator }[] = useMemo(
     () => [
-      { id: "calc", label: t("tab.calculator"), icon: Calculator },
-      { id: "value", label: t("tab.value"), icon: Sparkles },
-      { id: "compare", label: t("tab.compare"), icon: Trophy },
-      { id: "acc", label: t("tab.accumulator"), icon: Layers },
-      { id: "bets", label: t("bet.tab"), icon: Target },
-      { id: "poisson", label: t("poisson.tab"), icon: BarChart3 },
-      { id: "sheet", label: "Дневен лист", icon: CalendarDays },
+      { id: "calc", path: "/", label: t("tab.calculator"), icon: Calculator },
+      { id: "value", path: "/kalkulator/stoynost", label: t("tab.value"), icon: Sparkles },
+      { id: "compare", path: "/sravnenie", label: t("tab.compare"), icon: Trophy },
+      { id: "acc", path: "/kalkulator/kombiniran-zalog", label: t("tab.accumulator"), icon: Layers },
+      { id: "bets", path: "/prosledyavane", label: t("bet.tab"), icon: Target },
+      { id: "poisson", path: "/model", label: t("poisson.tab"), icon: BarChart3 },
+      { id: "sheet", path: "/dnevnik", label: "Дневен лист", icon: CalendarDays },
     ],
     [t],
   );
@@ -96,21 +99,11 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
     }
   }, [state.theme]);
 
-  // Запазване на езика отделно + обновяване на DOM (Б3: html lang + title)
+  // Запазване на езика отделно и синхронизиране на езика на документа.
   useEffect(() => {
     saveLang(state.lang);
     if (typeof document !== "undefined") {
       document.documentElement.lang = state.lang;
-      const titleBg = "FairOdds — Калкулатор за марж, EV и fair odds";
-      const titleEn = "FairOdds — Margin, EV & fair odds calculator";
-      document.title = state.lang === "bg" ? titleBg : titleEn;
-      // Update meta description
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) {
-        const descBg = "Премахнете маржа от спортните коефициенти, сравнете букмейкъри и изчислете потенциална стойност и Kelly залог. Инструмент за дисциплиниран анализ на коефициенти, пазарна вероятност и стойност.";
-        const descEn = "Remove the margin from sports odds, compare bookmakers and calculate potential value and Kelly stake. A disciplined odds analysis tool.";
-        metaDesc.setAttribute("content", state.lang === "bg" ? descBg : descEn);
-      }
     }
   }, [state.lang]);
 
@@ -453,7 +446,7 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
             </div>
           </div>
           <h1 className="mt-6 font-serif text-4xl font-bold tracking-tight text-white md:text-5xl">
-            FairOdds
+            {pageHeading}
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-emerald-100/80">
             {t("app.subtitle")}
@@ -517,16 +510,15 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-8">
-        <div className="mb-8 flex flex-wrap gap-2" role="tablist" aria-label="Раздели на инструмента">
+        <nav className="mb-8 flex max-w-full gap-2 overflow-x-auto pb-1" aria-label="Раздели">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
-              <button
+              <NavLink
                 key={tab.id}
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
+                to={tab.path}
+                aria-current={active ? "page" : undefined}
                 className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
                   active
                     ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
@@ -535,11 +527,12 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
               >
                 <Icon className="h-4 w-4" />
                 {tab.label}
-              </button>
+              </NavLink>
             );
           })}
-        </div>
+        </nav>
 
+        <Suspense fallback={<div className="min-h-48 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-900" aria-label="Зареждане" />}>
         {activeTab === "calc" && <OddsCalculator state={state} actions={actions} />}
         {activeTab === "value" && <ValueFinder state={state} actions={actions} />}
         {activeTab === "compare" && <BookCompare state={state} actions={actions} />}
@@ -606,6 +599,7 @@ export function FairOddsApp({ dataAttribution = null }: FairOddsAppProps) {
             }}
           />
         )}
+        </Suspense>
 
         <Card className="mt-8 border-emerald-100 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/30">
           <CardHeader>
